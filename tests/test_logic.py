@@ -358,3 +358,23 @@ def test_subject_hash_matches_openssl_scheme():
     der_subject = cert.subject.public_bytes()
     expected = "%08x" % struct.unpack("<I", hashlib.md5(der_subject).digest()[:4])[0]
     assert mod.subject_hash_old(pem) == expected
+
+
+def test_remote_unlock_names_the_sending_account():
+    # Real records: the app (owner account) and Home Assistant (shared account)
+    # both report eventSource 8 with the placeholder pwdNickname "PIN code 01".
+    app = {"eventCode": 2, "eventSource": 8, "userId": 1,
+           "pwdNickname": "PIN code 01", "userNickname": "owner@example.com"}
+    assert event_mod._classify(app) == "app_unlock"
+    assert event_mod.credential_name(app) == "App - owner"
+    assert event_mod.remote_account(app) == "owner@example.com"
+
+    no_account = {"eventCode": 2, "eventSource": 8, "pwdNickname": "PIN code 01"}
+    assert event_mod.credential_name(no_account) == "App"
+    assert event_mod.remote_account(no_account) is None
+
+    # A fingerprint's userNickname is the enrolling account, not a sender.
+    finger = {"eventCode": 2, "eventSource": 4, "userId": 3,
+              "pwdNickname": "Rose", "userNickname": "owner@example.com"}
+    assert event_mod.remote_account(finger) is None
+    assert event_mod.credential_name(finger) == "Rose"
