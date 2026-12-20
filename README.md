@@ -133,18 +133,18 @@ activity/PIN/sharing features. Both are documented in the RE notes.
 
 ## Supported Devices
 
-So far, I have only tested with:
+rjbogz originally tested with:
 
 - Philips Home Access WiFi Locks
   - This also includes locks that are controlled through a wifi gateway
 
-Let me know if your lock works or help me add support it.
+rjbogz invites reports of which locks work, and help adding support for others.
 
 ## Notes
 
 - You can not be logged in to the Philips Home Access app and this integration at the same time with the same account. Logging in to one will sign you out of the other. Use a second, shared account for the integration (see [Shared-account control](#shared-account-control)).
-- I have only added basic sensors for this, but I'm open to adding more support (getting other data about the lock, adjusting settings, etc.)
-- This integration is a work in progress. I only have 1 lock so my testing was limited.
+- rjbogz added only basic sensors at first, and was open to adding more support (getting other data about the lock, adjusting settings, etc.)
+- This integration is a work in progress. rjbogz tested with only 1 lock, so testing was limited.
 - The polling interval can be changed later from the integration's menu in Home Assistant.
 
 ## Installation
