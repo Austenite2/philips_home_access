@@ -4,13 +4,13 @@ Home Assistant custom integration for Philips Home Access WiFi locks.
 
 This integration allows you to monitor and control Philips Home Access locks directly from Home Assistant.
 
-> **This fork** builds on [swils23/philips_home_access](https://github.com/swils23/philips_home_access),
+> **Austenite2's fork** builds on [swils23/philips_home_access](https://github.com/swils23/philips_home_access),
 > itself a fork of [rjbogz/philips_home_access](https://github.com/rjbogz/philips_home_access).
 > swils23 added shared-account control, activity events, and PIN/sharing management
-> (see [Fork additions](#fork-additions)). This fork adds a fix for the options
+> (see [Fork additions](#fork-additions)). Austenite2 added a fix for the options
 > dialog on current Home Assistant, reliable activity events and a "Last unlocked by"
-> sensor (see [Changes in this fork](#changes-in-this-fork)). Both changes are also
-> offered to swils23 as pull requests.
+> sensor (see [Austenite2's changes](#austenite2s-changes)), and has offered both
+> changes to swils23 as pull requests.
 
 ## Features
 
@@ -24,7 +24,7 @@ This integration allows you to monitor and control Philips Home Access locks dir
 - **Activity events** — fire Home Assistant events on unlock/lock/alarm for notifications
 - **PIN and sharing services** — create PINs, delete credentials, add/remove shares
 
-## Changes in this fork
+## Austenite2's changes
 
 ### Options dialog works on Home Assistant 2025.12 and later
 
@@ -72,7 +72,7 @@ a DDL208 gateway), share **the gateway as well as the lock** with the account th
 integration uses. Without the gateway, status and activity still work, but lock
 and unlock commands from Home Assistant never reach the lock.
 
-Tested with a DDL505 lock through a DDL208 gateway.
+Austenite2 tested these changes with a DDL505 lock through a DDL208 gateway.
 
 ## Fork additions
 
