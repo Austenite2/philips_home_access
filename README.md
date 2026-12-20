@@ -4,9 +4,13 @@ Home Assistant custom integration for Philips Home Access WiFi locks.
 
 This integration allows you to monitor and control Philips Home Access locks directly from Home Assistant.
 
-> **This is a fork** of [rjbogz/philips_home_access](https://github.com/rjbogz/philips_home_access)
-> adding shared-account control, activity events, and PIN/sharing management.
-> See [Fork additions](#fork-additions) below.
+> **This fork** builds on [swils23/philips_home_access](https://github.com/swils23/philips_home_access),
+> itself a fork of [rjbogz/philips_home_access](https://github.com/rjbogz/philips_home_access).
+> swils23 added shared-account control, activity events, and PIN/sharing management
+> (see [Fork additions](#fork-additions)). This fork adds a fix for the options
+> dialog on current Home Assistant, reliable activity events and a "Last unlocked by"
+> sensor (see [Changes in this fork](#changes-in-this-fork)). Both changes are also
+> offered to swils23 as pull requests.
 
 ## Features
 
@@ -20,7 +24,59 @@ This integration allows you to monitor and control Philips Home Access locks dir
 - **Activity events** — fire Home Assistant events on unlock/lock/alarm for notifications
 - **PIN and sharing services** — create PINs, delete credentials, add/remove shares
 
+## Changes in this fork
+
+### Options dialog works on Home Assistant 2025.12 and later
+
+Opening the integration's **Configure** dialog gave a 500 error from Home
+Assistant 2025.12, which no longer lets an options flow assign `config_entry`
+itself. The options flow now leaves that to Home Assistant. The minimum Home
+Assistant version is now 2024.11.
+
+### Every activity record fires
+
+The Activity event entity used to fire only the newest operation record per poll.
+The lock auto-locks within seconds, so an unlock followed by a lock between two
+polls produced only the lock event, and who unlocked was lost. Every new record
+now fires, oldest first.
+
+Records are classified from their numeric codes, confirmed against the Philips
+app's Activities screen:
+
+| Field | Value | Meaning |
+|---|---|---|
+| `eventCode` | 1 / 2 | locked / unlocked |
+| `eventSource` | 4 | fingerprint |
+| `eventSource` | 9 | inside handle, fired as `manual_unlock` |
+| `userId` | 254 (with source 4) | master fingerprint |
+
+The `user` and `pin_nickname` attributes carry the credential's name as set in
+the Philips app (for example "Rose"), or "Master fingerprint". Previously `user`
+showed the app account that enrolled the credential, usually an email address.
+The events also carry `user_id` and `time`.
+
+### "Last unlocked by" sensor
+
+Each lock gets a **Last unlocked by** sensor. Its state is the credential name of
+the latest unlock: a name from the Philips app, "Master fingerprint", "Inside
+handle" or "Unknown". Attributes: `method` (fingerprint, pin, inside handle, app
+or other), `unlocked_at`, `user_id` and `record_id`.
+
+Use the sensor as an automation condition or on a dashboard, and the Activity
+event entity as the trigger.
+
+### Shared accounts and gateways
+
+If your lock connects through a Wi-Fi gateway (for example a DDL505 lock paired to
+a DDL208 gateway), share **the gateway as well as the lock** with the account the
+integration uses. Without the gateway, status and activity still work, but lock
+and unlock commands from Home Assistant never reach the lock.
+
+Tested with a DDL505 lock through a DDL208 gateway.
+
 ## Fork additions
+
+These are swils23's additions to the original integration.
 
 ### Shared-account control
 
@@ -86,7 +142,7 @@ Let me know if your lock works or help me add support it.
 
 ## Notes
 
-- You can not be logged in to the Philips Home Access app and this integration at the same time. Logging in to one will sign you out of the other.
+- You can not be logged in to the Philips Home Access app and this integration at the same time with the same account. Logging in to one will sign you out of the other. Use a second, shared account for the integration (see [Shared-account control](#shared-account-control)).
 - I have only added basic sensors for this, but I'm open to adding more support (getting other data about the lock, adjusting settings, etc.)
 - This integration is a work in progress. I only have 1 lock so my testing was limited.
 - The polling interval can be changed later from the integration's menu in Home Assistant.
@@ -98,7 +154,7 @@ Let me know if your lock works or help me add support it.
 1. Open HACS in Home Assistant
 2. Go to **Integrations**
 3. Click the three-dot menu → **Custom repositories**
-4. Add this repository: https://github.com/swils23/philips_home_access
+4. Add this repository: https://github.com/Austenite2/philips_home_access
 5. Select category: **Integration**
 6. Click **Install**
 7. Restart Home Assistant
@@ -144,6 +200,7 @@ For each lock:
 - Auto-Lock toggle
 - Auto-Lock delay (10s-180s)
 - Activity event entity (idle until the datacenter host is configured)
+- Last unlocked by sensor
 
 
 For each gateway:
