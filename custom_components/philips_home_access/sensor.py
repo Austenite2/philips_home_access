@@ -14,6 +14,7 @@ from .event import (
     _classify,
     credential_name,
     records_from,
+    remote_account,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -119,7 +120,8 @@ class PhilipsLastUnlockSensor(PhilipsBaseSensor):
     """Who (or what) last unlocked the lock, from the cloud activity feed.
 
     State is the credential name set in the Philips app (e.g. "Rose"), "Master
-    fingerprint", "Inside handle" for a manual unlock, or "Unknown". Use it as a
+    fingerprint", "Inside handle" for a manual unlock, "App - <account>" for a
+    remote unlock from the app or Home Assistant, or "Unknown". Use it as a
     condition or on a dashboard; trigger automations from the Activity event
     entity, which fires for every unlock as it happens.
     """
@@ -157,9 +159,13 @@ class PhilipsLastUnlockSensor(PhilipsBaseSensor):
         if record is None:
             return None
         ts = record.get("timesTamp") or record.get("createTime")
-        return {
+        attributes = {
             "method": _METHOD_LABELS.get(_classify(record), "other"),
             "unlocked_at": dt_util.utc_from_timestamp(ts).isoformat() if ts else None,
             "user_id": record.get("userId"),
             "record_id": record.get("_id"),
         }
+        account = remote_account(record)
+        if account:
+            attributes["account"] = account
+        return attributes
