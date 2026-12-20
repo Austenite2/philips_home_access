@@ -47,20 +47,26 @@ app's Activities screen:
 |---|---|---|
 | `eventCode` | 1 / 2 | locked / unlocked |
 | `eventSource` | 4 | fingerprint |
+| `eventSource` | 8 | remote command from the app or Home Assistant, fired as `app_unlock` |
 | `eventSource` | 9 | inside handle, fired as `manual_unlock` |
 | `userId` | 254 (with source 4) | master fingerprint |
 
 The `user` and `pin_nickname` attributes carry the credential's name as set in
 the Philips app (for example "Rose"), or "Master fingerprint". Previously `user`
 showed the app account that enrolled the credential, usually an email address.
-The events also carry `user_id` and `time`.
+For a remote unlock, `user` is "App - " followed by the part of the sending
+account before the @ (for example "App - alex" for alex@example.com), and the full account is in
+an `account` attribute. The cloud labels remote unlocks with a placeholder PIN
+name, "PIN code 01", which is ignored. The events also carry `user_id` and `time`.
 
 ### "Last unlocked by" sensor
 
 Each lock gets a **Last unlocked by** sensor. Its state is the credential name of
 the latest unlock: a name from the Philips app, "Master fingerprint", "Inside
-handle" or "Unknown". Attributes: `method` (fingerprint, pin, inside handle, app
-or other), `unlocked_at`, `user_id` and `record_id`.
+handle", `App - <account>` for an unlock from the app or Home Assistant, or
+"Unknown". Attributes: `method` (fingerprint, pin, inside handle, app or other),
+`unlocked_at`, `user_id` and `record_id`, plus `account` (the full sending
+account) for remote unlocks.
 
 Use the sensor as an automation condition or on a dashboard, and the Activity
 event entity as the trigger.
