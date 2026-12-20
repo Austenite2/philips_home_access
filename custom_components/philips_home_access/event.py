@@ -47,9 +47,13 @@ EVENT_TYPES = [
 #   eventSource 4 = fingerprint (pwdNickname names the fingerprint; the master
 #   fingerprint reports userId 254, "Fingerprint 254"), eventSource 9 = inside
 #   handle ("unlocked manually"). eventSource 255 appears on plain lock records.
+#   eventSource 8 = remote command from the app or Home Assistant; userNickname
+#   is the account that sent it, and the cloud fills pwdNickname with a
+#   placeholder ("PIN code 01") that is not a credential anyone used.
 EVENT_CODE_LOCK = 1
 EVENT_CODE_UNLOCK = 2
 EVENT_SOURCE_FINGERPRINT = 4
+EVENT_SOURCE_REMOTE = 8
 EVENT_SOURCE_MANUAL = 9
 # The master fingerprint has no editable name; the cloud reports it as userId
 # 254 with the placeholder "Fingerprint 254". The app shows "master fingerprint".
@@ -64,13 +68,24 @@ def _first(record: dict, keys):
     return None
 
 
+def remote_account(record: dict) -> str | None:
+    """Account that sent a remote (app or Home Assistant) command, else None."""
+    if record.get("eventSource") != EVENT_SOURCE_REMOTE:
+        return None
+    return record.get("userNickname") or None
+
+
 def credential_name(record: dict) -> str | None:
     """Name of the credential (fingerprint or PIN) a record was made with.
 
     pwdNickname is the name set in the Philips app (e.g. "Rose"). userNickname
     is the app account that enrolled the credential, not the person using it,
-    so it is only a last resort.
+    so it is only a last resort. A remote command is named "App - <account>",
+    using the part of the sending account before the @.
     """
+    if record.get("eventSource") == EVENT_SOURCE_REMOTE:
+        account = remote_account(record)
+        return f"App - {account.split('@', 1)[0]}" if account else "App"
     if (
         record.get("eventSource") == EVENT_SOURCE_FINGERPRINT
         and record.get("userId") == MASTER_FINGERPRINT_USER_ID
@@ -114,6 +129,8 @@ def _classify(record: dict) -> str:
             return "fingerprint_unlock"
         if source == EVENT_SOURCE_MANUAL:
             return "manual_unlock"
+        if source == EVENT_SOURCE_REMOTE:
+            return "app_unlock"
         if record.get("pwdNickname"):
             return "pin_unlock"
         return "unlock"
@@ -196,8 +213,10 @@ class PhilipsActivityEvent(CoordinatorEntity, EventEntity):
 
         for record in reversed(new_records):
             event_type = _classify(record)
+            remote = record.get("eventSource") == EVENT_SOURCE_REMOTE
             attributes = {
                 "user": credential_name(record),
+                "account": remote_account(record),
                 "user_id": record.get("userId"),
                 "record_id": _first(record, _RECORD_ID_KEYS),
                 "time": record.get("timesTamp") or record.get("createTime"),
@@ -205,7 +224,7 @@ class PhilipsActivityEvent(CoordinatorEntity, EventEntity):
                 "event_code": record.get("eventCode"),
                 "event_type_code": record.get("eventType"),
                 "event_source": record.get("eventSource"),
-                "pin_nickname": credential_name(record),
+                "pin_nickname": None if remote else credential_name(record),
                 "raw": record,
             }
             _LOGGER.debug("event: firing %s for esn=%s", event_type, self._esn)
